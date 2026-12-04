@@ -1,0 +1,17 @@
+# Archivos compilados
+*.o
+edite
+
+# Archivos temporales
+*.tmp
+*.swp
+*.bak
+*~
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Configuración de editores
+.vscode/
+.idea/

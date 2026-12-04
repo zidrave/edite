@@ -73,7 +73,21 @@ También puedes iniciar el editor indicando el nombre de un archivo nuevo:
 
 ## Compatibilidad
 
-Los binarios publicados están destinados a sistemas Linux x86-64.
+EDITE está desarrollado para Linux x86-64 y utiliza
+llamadas directas al kernel, sin dependencias de
+bibliotecas externas como glibc.
+
+Compatible con distribuciones Linux de 64 bits,
+incluyendo:
+
+- Debian
+- Ubuntu
+- Arch Linux
+- Manjaro
+- Fedora
+- Linux Mint
+
+Se requiere un terminal compatible con secuencias ANSI.
 
 ## Atajos de teclado
 

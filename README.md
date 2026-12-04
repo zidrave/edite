@@ -38,7 +38,7 @@ Puedes descargar EDITE ya compilado o construirlo desde el código fuente.
 
 ### Linux x86-64
 
-Consulta la sección [Releases](https://github.com/USUARIO/edite/releases) para descargar la última versión disponible.
+Consulta la sección [Releases](https://github.com/zidrave/edite/releases) para descargar la última versión disponible.
 
 
 ## Compilación

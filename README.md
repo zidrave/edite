@@ -32,6 +32,15 @@ El proyecto busca ofrecer una experiencia de edición práctica, rápida y sin d
 - GNU `ld`.
 - Un terminal compatible con las funciones de entrada y visualización utilizadas por el editor.
 
+## Descargas
+
+Puedes descargar EDITE ya compilado o construirlo desde el código fuente.
+
+### Linux x86-64
+
+Consulta la sección [Releases](https://github.com/USUARIO/edite/releases) para descargar la última versión disponible.
+
+
 ## Compilación
 
 Clona el repositorio:
@@ -61,6 +70,10 @@ También puedes iniciar el editor indicando el nombre de un archivo nuevo:
 ```bash
 ./edite nuevo.txt
 ```
+
+## Compatibilidad
+
+Los binarios publicados están destinados a sistemas Linux x86-64.
 
 ## Atajos de teclado
 

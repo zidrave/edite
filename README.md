@@ -105,4 +105,9 @@ Proyecto desarrollado en Perú.
 
 ## Licencia
 
-Consulta el archivo `LICENSE` del repositorio para conocer las condiciones de uso y distribución.
+EDITE está distribuido bajo GNU GPL-3.0-or-later.
+
+Copyright (C) 2026 ZIDRAVE.NET
+
+Consulta el archivo [LICENSE](LICENSE) para leer
+el texto completo de la licencia.

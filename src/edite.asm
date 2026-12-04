@@ -1,3 +1,4 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
 ; EDITE - Terminal Text Editor
 ; Copyright (C) 2026 ZIDRAVE.NET
 ;

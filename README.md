@@ -1,112 +1,135 @@
-# EDITE
+# EDITE – Editor de texto para terminal Linux
 
-**Editor de texto para terminal desarrollado en ensamblador NASM x86-64 para Linux.**
+**EDITE** es un editor de texto ligero para terminal Linux, desarrollado íntegramente en **ensamblador x86-64 utilizando NASM**.
 
-EDITE es un editor de texto ligero que funciona directamente en la terminal de Linux. Está desarrollado en ensamblador x86-64 utilizando NASM y ofrece una interfaz de texto interactiva (TUI) con herramientas de edición, navegación y gestión de texto.
+Diseñado para ofrecer simplicidad, eficiencia y bajo consumo de recursos, EDITE proporciona una interfaz de texto interactiva (TUI) con herramientas prácticas de edición, navegación, búsqueda, selección de texto, operaciones de portapapeles y funciones para deshacer y rehacer cambios.
 
-El proyecto busca ofrecer una experiencia de edición práctica, rápida y sin depender de una interfaz gráfica.
+A diferencia de los editores tradicionales desarrollados en lenguajes de alto nivel, EDITE está implementado directamente en ensamblador y se comunica con el kernel de Linux mediante llamadas al sistema.
+
+Es un proyecto independiente de código abierto desarrollado por **ZIDRAVE.NET en Perú**.
 
 ## Características
 
-- Interfaz de texto interactiva para terminal (TUI).
-- Desarrollado en ensamblador x86-64 con NASM.
-- Manejo de texto UTF-8.
+- Editor de texto ligero para terminal Linux.
+- Desarrollado en ensamblador x86-64 utilizando NASM.
+- Interfaz de texto interactiva (TUI).
+- Compatibilidad con texto UTF-8.
 - Abrir, editar y guardar archivos.
 - Búsqueda de texto y búsqueda de coincidencias siguientes.
 - Ir directamente a una línea determinada.
-- Selección de texto, líneas o todo el documento.
+- Seleccionar texto, líneas individuales o todo el documento.
 - Copiar, cortar y pegar texto.
-- Portapapeles mediante OSC 52 cuando el terminal lo permite.
+- Integración con el portapapeles de terminal mediante OSC 52, cuando está disponible.
 - Deshacer y rehacer cambios (Undo / Redo).
 - Duplicar la línea actual.
-- Mover líneas hacia arriba o abajo.
-- Autoindentación al crear nuevas líneas.
-- Indentar y quitar sangría.
+- Mover líneas hacia arriba y abajo.
+- Autoindentación al insertar nuevas líneas.
+- Aplicar y quitar sangría.
 - Mostrar u ocultar números de línea.
 - Navegación mediante teclado.
+- No requiere un entorno de escritorio gráfico.
 
-## Requisitos
+## ¿Por qué EDITE?
 
-- Linux de 64 bits (x86-64).
-- NASM.
-- GNU `ld`.
-- Un terminal compatible con las funciones de entrada y visualización utilizadas por el editor.
+EDITE propone una alternativa diferente para la edición de texto en terminal: un editor práctico implementado directamente en ensamblador x86-64.
+
+Sus objetivos principales son:
+
+- Mantener el editor ligero.
+- Evitar dependencias de ejecución innecesarias.
+- Utilizar llamadas directas al kernel de Linux.
+- Ofrecer herramientas útiles de edición mediante una interfaz sencilla.
+- Demostrar las posibilidades del ensamblador en el desarrollo de aplicaciones reales.
+
+## EDITE frente a otros editores de terminal
+
+En Linux existen excelentes editores de texto para terminal. EDITE tiene su propio enfoque de desarrollo y busca ofrecer una alternativa para usuarios interesados en herramientas ligeras y programación en ensamblador.
+
+| Editor | Enfoque principal |
+|---|---|
+| **EDITE** | Editor de terminal desarrollado en ensamblador x86-64 con NASM |
+| **GNU nano** | Editor de terminal sencillo y accesible |
+| **Vim** | Editor modal con amplias posibilidades de personalización |
+| **Micro** | Editor moderno de terminal con atajos familiares |
+
+EDITE no pretende reemplazar a estos editores consolidados. Ofrece una implementación independiente enfocada en el desarrollo de software para Linux mediante ensamblador.
 
 ## Descargas
 
-Puedes descargar EDITE ya compilado o construirlo desde el código fuente.
+Puedes descargar EDITE ya compilado o construirlo tú mismo a partir del código fuente.
 
 ### Linux x86-64
 
-Consulta la sección [Releases](https://github.com/zidrave/edite/releases) para descargar la última versión disponible.
+Visita la sección [EDITE Releases](https://github.com/zidrave/edite/releases) para descargar la última versión disponible.
 
+Los binarios publicados están destinados a sistemas Linux de 64 bits compatibles.
 
-## Compilación
+## Requisitos
+
+### Para ejecutar EDITE
+
+- Linux de 64 bits (x86-64).
+- Un emulador de terminal compatible con secuencias ANSI y las funciones de entrada utilizadas por el editor.
+
+### Para compilar desde el código fuente
+
+- Ensamblador NASM.
+- Enlazador GNU (`ld`).
+- Entorno de desarrollo Linux x86-64.
+
+## Compilación desde el código fuente
 
 Clona el repositorio:
 
 ```bash
-git clone https://github.com/USUARIO/edite.git
+git clone https://github.com/zidrave/edite.git
 cd edite
 ```
 
-Compila el código fuente:
+Ensamblar el código fuente:
 
 ```bash
 nasm -f elf64 src/edite.asm -o edite.o
+```
+
+Generar el ejecutable:
+
+```bash
 ld edite.o -o edite
 ```
 
 ## Uso
 
-Para abrir un archivo:
+Para abrir un archivo existente:
 
 ```bash
 ./edite archivo.txt
 ```
 
-También puedes iniciar el editor indicando el nombre de un archivo nuevo:
+Para crear o editar un archivo nuevo:
 
 ```bash
 ./edite nuevo.txt
 ```
 
-## Compatibilidad
-
-EDITE está desarrollado para Linux x86-64 y utiliza
-llamadas directas al kernel, sin dependencias de
-bibliotecas externas como glibc.
-
-Compatible con distribuciones Linux de 64 bits,
-incluyendo:
-
-- Debian
-- Ubuntu
-- Arch Linux
-- Manjaro
-- Fedora
-- Linux Mint
-
-Se requiere un terminal compatible con secuencias ANSI.
-
 ## Atajos de teclado
 
-| Tecla | Función |
+| Atajo | Función |
 |---|---|
 | F1 / Ctrl + H | Mostrar u ocultar ayuda |
-| Ctrl + S | Guardar |
+| Ctrl + S | Guardar archivo |
 | Ctrl + Q | Salir |
-| Ctrl + F | Buscar |
+| Ctrl + F | Buscar texto |
 | F3 | Buscar siguiente |
 | Ctrl + G | Ir a una línea |
 | Ctrl + A | Seleccionar todo |
 | Alt + U | Deseleccionar |
-| Alt + L | Seleccionar línea |
+| Alt + L | Seleccionar línea actual |
 | Shift + Flechas | Seleccionar texto |
 | Ctrl + C | Copiar |
 | Ctrl + X | Cortar |
 | Ctrl + V | Pegar |
-| Ctrl + D | Duplicar línea |
+| Ctrl + D | Duplicar línea actual |
 | Ctrl + Z | Deshacer |
 | Ctrl + Y | Rehacer |
 | Ctrl + N | Mostrar u ocultar números de línea |
@@ -116,13 +139,41 @@ Se requiere un terminal compatible con secuencias ANSI.
 | Alt + Arriba / Abajo | Mover línea actual |
 | Tab / Shift + Tab | Indentar / quitar sangría |
 
-La ayuda completa también está disponible dentro del editor.
+La lista completa de atajos de teclado también está disponible dentro del propio editor.
 
-## Límites actuales
+## Compatibilidad
 
-- El búfer principal de edición tiene una capacidad de 4 MiB.
-- El portapapeles interno tiene una capacidad de 1 MiB.
-- La integración con el portapapeles del sistema mediante OSC 52 depende del soporte del terminal.
+EDITE está desarrollado para **Linux x86-64** y utiliza llamadas directas al kernel de Linux, sin depender de bibliotecas externas como glibc.
+
+Está diseñado para funcionar en distribuciones Linux de 64 bits, incluyendo:
+
+- Debian
+- Ubuntu
+- Arch Linux
+- Manjaro
+- Fedora
+- Linux Mint
+
+La compatibilidad puede depender del kernel de Linux, del emulador de terminal y de las funciones que este admita.
+
+## Limitaciones actuales
+
+- Capacidad del búfer principal de edición: 4 MiB.
+- Capacidad del portapapeles interno: 1 MiB.
+- La integración con el portapapeles del sistema mediante OSC 52 depende de la compatibilidad del terminal.
+
+## Estructura del proyecto
+
+```text
+edite/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── src/
+│   └── edite.asm
+└── docs/
+    └── screenshots/
+```
 
 ## Autor
 
@@ -130,11 +181,12 @@ La ayuda completa también está disponible dentro del editor.
 
 Proyecto desarrollado en Perú.
 
+Sitio web: https://zidrave.net
+
 ## Licencia
 
-EDITE está distribuido bajo GNU GPL-3.0-or-later.
+EDITE es software libre y se distribuye bajo los términos de la **Licencia Pública General de GNU, versión 3 o cualquier versión posterior (GPL-3.0-or-later)**.
 
 Copyright (C) 2026 ZIDRAVE.NET
 
-Consulta el archivo [LICENSE](LICENSE) para leer
-el texto completo de la licencia.
+Consulta el archivo [LICENSE](LICENSE) para leer los términos completos de la licencia.

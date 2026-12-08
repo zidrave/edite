@@ -3,7 +3,19 @@
 # Copyright (C) 2026 ZIDRAVE.NET
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import os, sys, termios, fcntl, struct, select, signal, time, base64
+import os, sys, time, base64, shutil, platform
+
+# Backend elegido automaticamente. Los imports especificos se hacen solo en
+# la plataforma que los necesita, para que Windows no falle al importar.
+PLATFORM = sys.platform
+IS_WINDOWS = os.name == "nt"
+IS_POSIX = os.name == "posix"
+if IS_POSIX:
+    import termios, fcntl, struct, select, signal
+if IS_WINDOWS:
+    import msvcrt
+    import ctypes
+    from ctypes import wintypes
 
 BUF_CAP = 4_194_304
 CLIP_CAP = PASTE_CAP = 1_048_576
@@ -32,7 +44,7 @@ HELP = [
 "  Tab / Shift+Tab: Indentar / quitar sangria (con sel.)",
 "  Ctrl+W Borra palabra | Retroceso/Supr Borra car./sel.",
 "  Ctrl+Home/End  : Inicio / fin del archivo | PgUp/PgDn",
-"  * Codigo hecho en Peru por ZIDRAVE.NET * (x86_64 NASM)",
+"  * EDITE multiplataforma | Python 3 | ZIDRAVE.NET *",
 ]
 SHORTCUTS = b' F1/^H Ayuda | ^S Guardar | ^Q Salir | ^F Buscar | ^G Ir | ^N Num | ^C/^X/^V | ^D Dup | ^Z/^Y Undo/Redo'
 
@@ -111,28 +123,63 @@ class Editor:
             view = view[n:]
 
     def winsize(self):
+        # shutil usa el mecanismo nativo de cada sistema operativo.
         try:
-            r,c,_,_ = struct.unpack('HHHH', fcntl.ioctl(1, termios.TIOCGWINSZ, b'\0'*8))
-            self.rows = r if r >= 4 else 24
-            self.cols = c if c >= 20 else 80
-        except Exception: self.rows,self.cols=24,80
-        self.rows_vis=max(1,self.rows-2)
+            size = shutil.get_terminal_size((80, 24))
+            self.cols = size.columns if size.columns >= 20 else 80
+            self.rows = size.lines if size.lines >= 4 else 24
+        except Exception:
+            self.rows, self.cols = 24, 80
+        self.rows_vis = max(1, self.rows - 2)
 
     def raw_on(self):
-        self.orig=termios.tcgetattr(0)
-        raw=termios.tcgetattr(0)
-        raw[0] &= ~(termios.ICRNL | termios.IXON)
-        raw[1] |= termios.OPOST
-        raw[3] &= ~(termios.ECHO | termios.ICANON | termios.ISIG)
-        raw[6][termios.VMIN]=1; raw[6][termios.VTIME]=0
-        termios.tcsetattr(0,termios.TCSAFLUSH,raw); self.raw=True
+        if IS_POSIX:
+            self.orig = termios.tcgetattr(0)
+            raw = termios.tcgetattr(0)
+            raw[0] &= ~(termios.ICRNL | termios.IXON)
+            raw[1] |= termios.OPOST
+            raw[3] &= ~(termios.ECHO | termios.ICANON | termios.ISIG)
+            raw[6][termios.VMIN] = 1
+            raw[6][termios.VTIME] = 0
+            termios.tcsetattr(0, termios.TCSAFLUSH, raw)
+            self.raw = True
+        elif IS_WINDOWS:
+            # Activar ANSI/VT en Windows 10+ y UTF-8 para la salida de consola.
+            kernel = ctypes.windll.kernel32
+            self._win_out_handle = kernel.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+            self._win_in_handle = kernel.GetStdHandle(-10)   # STD_INPUT_HANDLE
+            mode = wintypes.DWORD()
+            if not kernel.GetConsoleMode(self._win_out_handle, ctypes.byref(mode)):
+                raise OSError("EDITE necesita una consola Windows interactiva")
+            self._win_old_out_mode = mode.value
+            if not kernel.SetConsoleMode(self._win_out_handle, mode.value | 0x0004):
+                raise OSError("No se pudo activar el modo ANSI/VT de Windows")
+            in_mode = wintypes.DWORD()
+            if kernel.GetConsoleMode(self._win_in_handle, ctypes.byref(in_mode)):
+                self._win_old_in_mode = in_mode.value
+                # Desactivar Quick Edit y habilitar entrada extendida.
+                new_mode = (in_mode.value | 0x0080) & ~(0x0001 | 0x0002 | 0x0004 | 0x0040)
+                kernel.SetConsoleMode(self._win_in_handle, new_mode)
+            kernel.SetConsoleOutputCP(65001)
+            self.raw = True
+        else:
+            raise OSError("Sistema operativo no compatible con la terminal de EDITE")
         self.write(b'\x1b[?1049h\x1b[?2004h\x1b[2J\x1b[H')
 
     def restore(self):
-        if self.raw and self.orig is not None:
-            try: termios.tcsetattr(0,termios.TCSAFLUSH,self.orig)
-            except Exception: pass
-            self.raw=False
+        if self.raw:
+            if IS_POSIX and self.orig is not None:
+                try: termios.tcsetattr(0, termios.TCSAFLUSH, self.orig)
+                except Exception: pass
+            elif IS_WINDOWS:
+                try:
+                    kernel = ctypes.windll.kernel32
+                    if hasattr(self, "_win_old_out_mode"):
+                        kernel.SetConsoleMode(self._win_out_handle, self._win_old_out_mode)
+                    if hasattr(self, "_win_old_in_mode"):
+                        kernel.SetConsoleMode(self._win_in_handle, self._win_old_in_mode)
+                except Exception: pass
+            self.raw = False
         self.write(b'\x1b[0m\x1b[?25h\x1b[?7h\x1b[?2004l\x1b[?1049l')
 
     def set_status(self,s): self.status=s[:120]; self.quit_armed=False
@@ -398,49 +445,66 @@ class Editor:
             if len(self.prompt_data)+len(key)<=100:self.prompt_data.extend(key)
 
     def read_key(self):
-        b=os.read(0,1)
-        if not b:return 'EOF'
-        c=b[0]
-        if c==27:
-            poll=select.poll();poll.register(0,select.POLLIN)
-            if not poll.poll(40):return 'ESC'
-            seq=os.read(0,1)
-            if seq==b'[':
-                s=b''
-                while len(s)<32:
-                    if not poll.poll(40):break
-                    x=os.read(0,1);s+=x
-                    if x in b'~ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz':break
+        if IS_WINDOWS:
+            return self._read_key_windows()
+        b = os.read(0, 1)
+        if not b: return 'EOF'
+        c = b[0]
+        if c == 27:
+            poll = select.poll(); poll.register(0, select.POLLIN)
+            if not poll.poll(40): return 'ESC'
+            seq = os.read(0, 1)
+            if seq == b'[':
+                s = b''
+                while len(s) < 32:
+                    if not poll.poll(40): break
+                    x = os.read(0, 1); s += x
+                    if x and x[0] in b'~ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz': break
                 return self.decode_csi(s)
-            if seq==b'O':
-                x=os.read(0,1);return {'P':'F1','R':'F3'}.get(x.decode('latin1'),'UNKNOWN')
-            if seq:return ('ALT',seq)
+            if seq == b'O':
+                x = os.read(0, 1); return {'P':'F1','R':'F3'}.get(x.decode('latin1'),'UNKNOWN')
+            if seq: return ('ALT', seq)
             return 'ESC'
-        if c==13:return 'ENTER'
-        if c==10:return 'CTRL_J'
-        if c==127:return 'BACKSPACE'
-        if c==8:return 'CTRL_H'
-        if c==9:return 'TAB'
-        if c==3:return 'CTRL_C'
-        if c==4:return 'CTRL_D'
-        if c==5:return 'CTRL_E'
-        if c==6:return 'CTRL_F'
-        if c==7:return 'CTRL_G'
-        if c==8:return 'CTRL_H'
-        if c==11:return 'CTRL_K'
-        if c==14:return 'CTRL_N'
-        if c==16:return 'CTRL_P'
-        if c==17:return 'CTRL_Q'
-        if c==19:return 'CTRL_S'
-        if c==21:return 'CTRL_U'
-        if c==22:return 'CTRL_V'
-        if c==23:return 'CTRL_W'
-        if c==24:return 'CTRL_X'
-        if c==25:return 'CTRL_Y'
-        if c==26:return 'CTRL_Z'
-        if c==1:return 'CTRL_A'
-        if c==9:return 'TAB'
-        return bytes([c])
+        return self._control_key(c)
+
+    def _control_key(self, c):
+        controls = {13:'ENTER', 10:'CTRL_J', 127:'BACKSPACE', 8:'CTRL_H',
+          9:'TAB', 3:'CTRL_C', 4:'CTRL_D', 5:'CTRL_E', 6:'CTRL_F',
+          7:'CTRL_G', 11:'CTRL_K', 14:'CTRL_N', 16:'CTRL_P',
+          17:'CTRL_Q', 19:'CTRL_S', 21:'CTRL_U', 22:'CTRL_V',
+          23:'CTRL_W', 24:'CTRL_X', 25:'CTRL_Y', 26:'CTRL_Z', 1:'CTRL_A'}
+        return controls.get(c, bytes([c]))
+
+    def _read_key_windows(self):
+        ch = msvcrt.getwch()
+        if ch in ('\x00', '\xe0'):
+            scan = msvcrt.getwch()
+            keys = {'H':('UP',False,False,False), 'P':('DOWN',False,False,False),
+                    'K':('LEFT',False,False,False), 'M':('RIGHT',False,False,False),
+                    'G':'HOME', 'O':'END', 'I':'PGUP', 'Q':'PGDN',
+                    'S':'DELETE', 'R':'INS', ';':'F1', '=':'F3'}
+            return keys.get(scan, 'UNKNOWN')
+        if ch == '\x1b':
+            # Escape y Alt se distinguen con una ventana corta de lectura.
+            deadline = time.monotonic() + 0.04
+            while time.monotonic() < deadline:
+                if msvcrt.kbhit():
+                    nxt = msvcrt.getwch()
+                    return ('ALT', nxt.encode('utf-8', 'replace'))
+                time.sleep(0.002)
+            return 'ESC'
+        if ch == '\r': return 'ENTER'
+        if ch == '\n': return 'CTRL_J'
+        if ch == '\b': return 'BACKSPACE'
+        if ch == '\t': return 'TAB'
+        if len(ch) == 1 and ord(ch) < 32:
+            return self._control_key(ord(ch))
+        # getwch entrega caracteres Unicode; conservar pares sustitutos.
+        if 0xD800 <= ord(ch) <= 0xDBFF:
+            if msvcrt.kbhit():
+                low = msvcrt.getwch()
+                ch += low
+        return ch.encode('utf-8', 'replace')
     def decode_csi(self,s):
         # xterm: 1;mod A/B/C/D/H/F, numeric tilde sequences
         try:
@@ -573,17 +637,22 @@ class Editor:
         if not os.isatty(0) or not os.isatty(1):
             print('Error: se requiere una terminal interactiva (TTY).',file=sys.stderr);return 1
         self.raw_on(); self.winsize()
-        signal.signal(signal.SIGWINCH,lambda *_:None)
-        signal.signal(signal.SIGTERM,lambda *_:(_ for _ in ()).throw(SystemExit(128+signal.SIGTERM)))
+        if IS_POSIX:
+            try: signal.signal(signal.SIGWINCH, lambda *_: None)
+            except (AttributeError, ValueError): pass
+            try: signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(128 + signal.SIGTERM)))
+            except (AttributeError, ValueError): pass
         try:
             while self.running:
-                # Evita redibujar entre bytes pendientes, como el bucle original.
-                poller=select.poll();poller.register(0,select.POLLIN)
-                if not poller.poll(0):self.render()
-                k=self.read_key()
-                if k=='EOF':break
+                if IS_POSIX:
+                    poller = select.poll(); poller.register(0, select.POLLIN)
+                    if not poller.poll(0): self.render()
+                else:
+                    self.render()
+                k = self.read_key()
+                if k == 'EOF': break
                 self.handle(k)
-        finally:self.restore()
+        finally: self.restore()
         return 0
 
 
@@ -593,8 +662,9 @@ def main():
     try:return Editor(sys.argv[1]).run()
     except KeyboardInterrupt:return 130
     except Exception as e:
-        try:termios.tcsetattr(0,termios.TCSAFLUSH,termios.tcgetattr(0))
-        except Exception:pass
+        try:
+            if IS_POSIX: termios.tcsetattr(0, termios.TCSAFLUSH, termios.tcgetattr(0))
+        except Exception: pass
         print(f'EDITE: error: {e}',file=sys.stderr);return 1
 
 if __name__=='__main__':sys.exit(main())

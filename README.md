@@ -1,4 +1,6 @@
 # EDITE – Editor de texto para terminal Linux
+<img width="754" height="577" alt="image" src="https://github.com/user-attachments/assets/adb693f4-bec9-40fa-9626-8fd673083fc5" />
+
 
 **EDITE** es un editor de texto ligero para terminal Linux, desarrollado íntegramente en **ensamblador x86-64 utilizando NASM**.
 

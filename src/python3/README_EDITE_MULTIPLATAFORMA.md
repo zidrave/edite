@@ -22,16 +22,16 @@ La arquitectura del procesador no se fija en el código Python. Se necesita una 
 Linux, Raspberry Pi y macOS:
 
 ```bash
-python3 EDITE.py archivo.txt
+python3 edite.py archivo.txt
 ```
 
 Windows:
 
 ```powershell
-py -3 EDITE.py archivo.txt
+py -3 edite.py archivo.txt
 ```
 
-También puede ejecutarse con `python EDITE.py archivo.txt` si `python` apunta a Python 3.
+También puede ejecutarse con `python edite.py archivo.txt` si `python` apunta a Python 3.
 
 ## Detección de plataforma
 

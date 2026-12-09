@@ -350,9 +350,9 @@ edite/
 ├── src/
 │   ├── edite.asm
 │   ├── python3/
-│   │   └── EDITE.py
+│   │   └── edite.py
 │   └── rust/
-│       ├── EDITE.rs
+│       ├── edite.rs
 │       └── Cargo.toml
 └── docs/
     └── screenshots/

@@ -349,7 +349,8 @@ edite/
 ├── .gitignore
 ├── src/
 │   ├── edite.asm
-│   ├── EDITE.py
+│   ├── python3/
+│   │   └── EDITE.py
 │   └── rust/
 │       ├── EDITE.rs
 │       └── Cargo.toml
